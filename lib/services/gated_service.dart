@@ -6,14 +6,14 @@ import 'package:http/http.dart' as http;
 class GatedService {
   static const String baseUrl = "http://localhost:8080/api/user";
 
-  Future<bool> registerUser(UserGate userGate) async {
+  Future<http.Response> registerUser(UserGate userGate) async {
     final url = Uri.parse('$baseUrl/saveUser');
     final response = await http.post(
       url,
       headers: {"Content-Type": "application/json"},
       body: jsonEncode(userGate.toJson()),
     );
-    return response.statusCode == 200 || response.statusCode == 201;
+    return response;
   }
 
   Future<http.Response> getAllUsers() {

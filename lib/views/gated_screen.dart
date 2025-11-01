@@ -5,62 +5,112 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class RegisterPage extends StatelessWidget {
-  final nameController = TextEditingController();
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  final roleController = TextEditingController();
+  final String mode;
+  final UserGate? user;
 
-  RegisterPage({super.key});
+  RegisterPage({super.key, this.mode = "Add", this.user});
 
   @override
   Widget build(BuildContext context) {
-    // Get the controller via dependency injection
     final RegisterController controller = Get.find<RegisterController>();
 
+    // Initialize fields based on mode
+    if (mode == "Edit" && user != null) {
+      controller.setSelectedUser(user!);
+    } else {
+      controller.clearFields();
+    }
+
     return GetBuilder<RegisterController>(
-      builder: (_) {
+      builder: (controller) {
         return Scaffold(
-          appBar: AppBar(title: const Text("Register")),
+          appBar: AppBar(
+            title: Text(mode == "Add" ? "Register" : "Update User"),
+          ),
           body: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 TextField(
-                  controller: nameController,
                   decoration: const InputDecoration(labelText: "Name"),
+                  onChanged: (val) => controller.name = val,
+                  controller: TextEditingController(text: controller.name),
                 ),
+                const SizedBox(height: 12),
                 TextField(
-                  controller: emailController,
                   decoration: const InputDecoration(labelText: "Email"),
+                  onChanged: (val) => controller.email = val,
+                  controller: TextEditingController(text: controller.email),
                 ),
+                const SizedBox(height: 12),
                 TextField(
-                  controller: passwordController,
                   decoration: const InputDecoration(labelText: "Password"),
+                  onChanged: (val) => controller.password = val,
+                  controller: TextEditingController(text: controller.password),
                 ),
+                const SizedBox(height: 12),
                 TextField(
-                  controller: roleController,
                   decoration: const InputDecoration(labelText: "Role"),
+                  onChanged: (val) => controller.role = val,
+                  controller: TextEditingController(text: controller.role),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(
-                  onPressed: () {
-                    final user = UserGate(
-                      name: nameController.text,
-                      email: emailController.text,
-                      password: passwordController.text,
-                      role: roleController.text,
-                    );
+                  onPressed: () async {
+                    if (mode == "Add") {
+                      // Create a new user from controller fields
+                      final newUser = UserGate(
+                        name: controller.name,
+                        email: controller.email,
+                        password: controller.password,
+                        role: controller.role,
+                      );
 
-                    controller.registerUser(user).then((success) {
-                      if (success) {
-                        Get.snackbar("Success", "User Registered!");
+                      final createdUser = await controller.registerUser(
+                        newUser,
+                      );
+                      if (createdUser != null) {
+                        Get.snackbar(
+                          "Success",
+                          "User Registered!",
+                          snackPosition: SnackPosition.BOTTOM,
+                        );
                         Get.off(() => UserListScreen());
                       } else {
-                        Get.snackbar("Error", "Registration Failed");
+                        Get.snackbar(
+                          "Error",
+                          "Registration Failed",
+                          snackPosition: SnackPosition.BOTTOM,
+                        );
                       }
-                    });
+                    } else {
+                      // Update existing user
+                      final updatedUser = UserGate(
+                        id: user?.id,
+                        name: controller.name,
+                        email: controller.email,
+                        password: controller.password,
+                        role: controller.role,
+                      );
+
+                      final success = await controller.updateUser(updatedUser);
+                      if (success) {
+                        Get.snackbar(
+                          "Success",
+                          "User Updated!",
+                          snackPosition: SnackPosition.BOTTOM,
+                        );
+                        Get.off(() => UserListScreen());
+                      } else {
+                        Get.snackbar(
+                          "Error",
+                          "Update Failed",
+                          snackPosition: SnackPosition.BOTTOM,
+                        );
+                      }
+                    }
                   },
-                  child: const Text("Register"),
+                  child: Text(mode == "Add" ? "Register" : "Update"),
                 ),
               ],
             ),
